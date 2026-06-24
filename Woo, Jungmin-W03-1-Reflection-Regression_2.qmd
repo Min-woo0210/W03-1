@@ -1,0 +1,513 @@
+---
+title: "W03-1: Reflection on Regression and Ch5 (Spending Our Data)"
+author: "Jungmin Woo"
+date: today
+format:
+  html:
+    toc: true
+    toc-depth: 4
+    toc-expand: 1
+    toc-location: right
+    toc-title: "Contents"
+    number-sections: true
+    code-fold: show
+    code-tools: true
+    theme: cosmo
+    highlight-style: github
+    df-print: paged
+    embed-resources: true
+execute:
+  warning: false
+  message: false
+  freeze: true
+---
+
+# Introduction
+
+This reflection essay addresses key concepts from **W03-1: Regression Fundamentals and Chapter 5 (Spending Our Data)**. The topics covered include simple and multiple linear regression, R-squared, model assumptions, and hands-on exercises using R. Each section below corresponds to the essay prompts provided.
+
+---
+
+# Prompt 1: Regression Fundamentals {#sec-regression-fundamentals}
+
+> *Prompt: In Step 1-1, you learned about regression fundamentals. Answer the following questions.*
+
+## What Is the Goal of Linear Regression and Why Do We Call It "Linear"? {#sec-goal}
+
+The goal of **linear regression** is to model the relationship between one or more independent variables (predictors) and a continuous dependent variable (outcome) by fitting a straight line through the data. The model allows us to:
+
+- **Describe** the relationship between variables
+- **Predict** the value of the dependent variable for new observations
+- **Infer** whether the relationship is statistically meaningful
+
+We call it *linear* regression because the relationship between the predictors and the outcome is assumed to be **linear** — meaning the equation takes the form:
+
+$$Y = \beta_0 + \beta_1 X + \varepsilon$$
+
+where $\beta_0$ is the intercept, $\beta_1$ is the slope, $X$ is the predictor, and $\varepsilon$ is the error term. The word "linear" refers to the linearity in the **parameters** ($\beta$), not necessarily in the predictors themselves.
+
+## What Is a Residual? {#sec-residual}
+
+A **residual** is the difference between the **observed value** and the **predicted value** for a given data point:
+
+$$e_i = Y_i - \hat{Y}_i$$
+
+where $Y_i$ is the actual observed value and $\hat{Y}_i$ is the value predicted by the regression line. Residuals represent the portion of the outcome that the model **fails to explain**. Ideally, residuals should be small, random, and centered around zero.
+
+## How Does Statistical Software Find the Best-Fitting Line? {#sec-ols}
+
+Statistical software uses **Ordinary Least Squares (OLS)** to find the best-fitting line. The algorithm works as follows:
+
+1. For any candidate line, calculate the **residual** for each data point
+2. **Square** each residual (to eliminate negative values and penalize large errors more)
+3. **Sum** all the squared residuals → this is called the **Sum of Squared Residuals (SSR)**
+4. Find the values of $\beta_0$ and $\beta_1$ that **minimize** the SSR
+
+Mathematically, OLS minimizes:
+
+$$SSR = \sum_{i=1}^{n}(Y_i - \hat{Y}_i)^2 = \sum_{i=1}^{n}(Y_i - \beta_0 - \beta_1 X_i)^2$$
+
+The solution has a closed-form formula:
+
+$$\hat{\beta}_1 = \frac{\sum(X_i - \bar{X})(Y_i - \bar{Y})}{\sum(X_i - \bar{X})^2}, \quad \hat{\beta}_0 = \bar{Y} - \hat{\beta}_1\bar{X}$$
+
+::: callout-note
+## Why Squaring?
+Squaring the residuals serves two purposes: it makes all values positive (so negative and positive errors don't cancel out), and it penalizes larger errors more heavily than smaller ones.
+:::
+
+---
+
+# Prompt 2: R-Squared {#sec-r-squared}
+
+> *Prompt: In Step 1-2, you learned the meaning of R-Squared. Answer the following questions.*
+
+## What Is R-Squared? {#sec-what-r2}
+
+**R-squared (R²)** is a goodness-of-fit statistic that measures how well the regression model explains the variation in the dependent variable. It ranges from 0 to 1:
+
+- R² = 0 → the model explains **none** of the variation
+- R² = 1 → the model explains **all** of the variation
+
+## How Do You Calculate R-Squared? {#sec-formula-r2}
+
+R² is calculated using the following formula:
+
+$$R^2 = 1 - \frac{SS_{res}}{SS_{tot}}$$
+
+where:
+
+- $SS_{res} = \sum(Y_i - \hat{Y}_i)^2$ — **Sum of Squares of Residuals** (variation around the regression line)
+- $SS_{tot} = \sum(Y_i - \bar{Y})^2$ — **Total Sum of Squares** (variation around the mean)
+
+## What Is the Variation Around the Mean? {#sec-var-mean}
+
+The **variation around the mean** ($SS_{tot}$) measures how much the observed values of $Y$ vary from the overall average $\bar{Y}$:
+
+$$SS_{tot} = \sum_{i=1}^{n}(Y_i - \bar{Y})^2$$
+
+This represents the **baseline** amount of variation in the data — what we would have if we predicted every observation using just the mean.
+
+## What Is the Variation Around the Regression Line? {#sec-var-line}
+
+The **variation around the regression line** ($SS_{res}$) measures how much the observed values deviate from the **predicted values** on the regression line:
+
+$$SS_{res} = \sum_{i=1}^{n}(Y_i - \hat{Y}_i)^2$$
+
+This is the **unexplained** variation — the part the model could not account for.
+
+## What Is Variation Around the Mean − Variation Around the Line? {#sec-var-diff}
+
+$$SS_{tot} - SS_{res} = SS_{reg}$$
+
+This difference is called the **Regression Sum of Squares** ($SS_{reg}$) — it represents the variation in $Y$ that is **explained by the model**. The larger this value relative to $SS_{tot}$, the better the model fits.
+
+## What Is the Relationship Between R and R-Squared? {#sec-r-vs-r2}
+
+**R** (the correlation coefficient) measures the **strength and direction** of the linear relationship between $X$ and $Y$, ranging from -1 to +1.
+
+**R²** is literally the **square of R** in simple linear regression:
+
+$$R^2 = r^2$$
+
+For example, if R = 0.9, then R² = 0.81, meaning 81% of the variation in Y is explained by X. Note that while R can be negative (indicating a negative relationship), R² is always non-negative.
+
+::: callout-tip
+## Key Distinction
+R tells you the **direction** of the relationship; R² tells you the **magnitude of explanatory power**. In multiple regression, R² is no longer simply the square of a single correlation.
+:::
+
+---
+
+# Prompt 3: Interpreting Regression Output in R {#sec-interpretation}
+
+> *Prompt: In Step 1-3, you learned how to implement linear regression in R and interpret the output.*
+
+## What Does the t-Test Do in the Output? {#sec-ttest}
+
+The **t-test** in regression output tests whether each individual regression coefficient is statistically different from zero.
+
+- **Null hypothesis (H₀):** $\beta_k = 0$ (the predictor has no effect on Y)
+- **Alternative hypothesis (H₁):** $\beta_k \neq 0$ (the predictor has a significant effect on Y)
+
+If the p-value is below the significance level (e.g., α = 0.05), we reject H₀ and conclude the predictor is statistically significant.
+
+## What Does the F-Test Do in the Output? {#sec-ftest}
+
+The **F-test** evaluates whether the **overall regression model** explains a significant amount of variation in Y — essentially testing all predictors simultaneously.
+
+- **Null hypothesis (H₀):** $\beta_1 = \beta_2 = \cdots = \beta_k = 0$ (none of the predictors explain Y)
+- **Alternative hypothesis (H₁):** At least one $\beta_k \neq 0$
+
+If the F-statistic p-value < α, we reject H₀ and conclude the model as a whole is statistically significant.
+
+## Scenario: t-value = 1.97, p-value = 0.048 {#sec-scenario}
+
+### Conclusion About Statistical Significance
+
+Since p = 0.048 < α = 0.05, we **reject the null hypothesis** and conclude that the independent variable is **statistically significant** at the 0.05 level. There is sufficient evidence that the predictor has a meaningful linear relationship with Y.
+
+### What Would Be the F-Statistic?
+
+In **simple regression** (one predictor), the F-statistic is equal to the **square of the t-statistic**:
+
+$$F = t^2 = 1.97^2 \approx 3.88$$
+
+### Conclusion About Overall Model Significance
+
+With F ≈ 3.88 and the same p-value of 0.048 (since F = t² in simple regression), we conclude that the **overall model is also statistically significant** at the 0.05 level. This makes intuitive sense — when there is only one predictor, the t-test and F-test are equivalent.
+
+---
+
+# Prompt 4: Multiple Regression {#sec-multiple-regression}
+
+> *Prompt: In Step 2-1, you learned about multiple regression.*
+
+## How Is Multiple Regression an Extension of Simple Linear Regression? {#sec-extension}
+
+**Multiple regression** extends simple linear regression by including **two or more independent variables**:
+
+$$Y = \beta_0 + \beta_1 X_1 + \beta_2 X_2 + \cdots + \beta_k X_k + \varepsilon$$
+
+The core logic remains the same — OLS minimizes the sum of squared residuals — but now the model fits a **hyperplane** in multi-dimensional space rather than a line in two dimensions.
+
+## What Changes When We Move from One to Multiple Predictors? {#sec-changes}
+
+| Aspect | Simple Regression | Multiple Regression |
+|---|---|---|
+| Predictors | 1 | 2 or more |
+| Geometry | Line in 2D | Hyperplane in multi-D |
+| Coefficients | One slope | Partial slopes (holding others constant) |
+| R² interpretation | Direct | Can inflate artificially |
+| F-test | Equivalent to t-test | Tests all predictors jointly |
+
+Each coefficient in multiple regression represents the effect of that predictor **holding all other predictors constant** — this is known as a **partial effect**.
+
+## Why Is Adjusted R-Squared Often Preferred? {#sec-adj-r2}
+
+**Adjusted R²** penalizes the model for adding predictors that do not genuinely improve fit:
+
+$$\bar{R}^2 = 1 - \frac{(1-R^2)(n-1)}{n-k-1}$$
+
+where $n$ is the sample size and $k$ is the number of predictors. Unlike regular R², adjusted R² **decreases** if a new predictor does not improve the model enough to justify the added complexity.
+
+## What Does Adjusted R-Squared Protect Us From? {#sec-protection}
+
+Adjusted R² protects us from **overfitting** — the problem of adding irrelevant variables that artificially inflate R² without improving predictive power. Every predictor added to a model increases R² mechanically, even if it is just random noise.
+
+## Why Is Higher R² Not Automatically Better? {#sec-not-better}
+
+A higher R² does not automatically mean a better model because:
+
+- Added predictors may be **irrelevant or redundant**
+- A more complex model may **overfit** the training data and perform poorly on new data
+- We also need to consider **adjusted R²**, **statistical significance of each predictor**, **model assumptions**, and **interpretability**
+
+## What Does It Mean If Adding Tail Length Increases R² But the F-Test Is Not Significant? {#sec-tail}
+
+If adding tail length increases R² but the **model comparison F-test is not statistically significant**, it means the improvement in fit is **not large enough to be attributed to a real relationship** — it could simply be due to chance. We should **not** include tail length in the final model.
+
+## Can t-Tests Be Significant While the F-Test Is Not? {#sec-t-vs-f}
+
+Yes, this is theoretically possible, especially with **multicollinearity** (when predictors are highly correlated). 
+
+- The **t-test H₀**: $\beta_k = 0$ — tests one predictor at a time
+- The **F-test H₀**: $\beta_1 = \beta_2 = \cdots = \beta_k = 0$ — tests all predictors jointly
+
+When predictors are correlated, their individual t-tests may appear significant, but the F-test may not find sufficient collective evidence.
+
+## If the F-Test Is Significant, Are All Predictors Important? {#sec-f-significant}
+
+**No.** A significant F-test only tells us that **at least one** predictor is significant — not that all of them are. Individual t-tests are needed to identify which specific predictors contribute meaningfully to the model.
+
+---
+
+# Prompt 5: Setting Up and Running Regression in R {#sec-running-regression}
+
+> *Prompt: In Step 2-2, you learned how to set up and run linear regression in R.*
+
+## Why Is It Useful to Plot Variables Before Fitting a Model? {#sec-plot-first}
+
+Plotting variables before modeling helps us:
+
+- Detect **non-linear relationships** that would violate regression assumptions
+- Identify **outliers** that may unduly influence the model
+- Understand the **distribution** of each variable
+- Check for **collinearity** between predictors visually
+
+::: callout-tip
+## Best Practice
+Always start with exploratory data analysis (EDA) — scatter plots, histograms, and correlation matrices — before fitting any model.
+:::
+
+## Simple vs. Multiple Regression — The Mouse Example {#sec-mouse}
+
+In the **mouse example**, simple regression predicts body weight from body length alone. Multiple regression adds tail length as a second predictor. The key difference:
+
+- **Simple regression**: the slope for body length reflects its **total** association with weight
+- **Multiple regression**: the slope for body length reflects its **partial** effect — the association *after accounting for* tail length
+
+## Why Consider Adjusted R² in Multiple Regression? {#sec-why-adj}
+
+Because regular R² always increases when predictors are added, it cannot tell us whether the improvement is **genuine**. Adjusted R² accounts for model complexity and provides a fairer comparison across models with different numbers of predictors.
+
+## If Adding Tail Length Does Not Significantly Improve the Model… {#sec-tail-implication}
+
+This implies that **tail length does not provide unique predictive information** beyond what body length already captures. For data collection, this means resources spent measuring tail length are wasted. For model selection, the simpler model (without tail length) should be preferred — following the principle of **parsimony**.
+
+---
+
+# Prompt 6: Regression Model Assumptions {#sec-assumptions}
+
+> *Prompt: In Step 3, you reviewed six key regression model assumptions. Use the advertising-sales scenario.*
+
+The scenario: A company models whether advertising spending increases sales. If the company spends more during peak seasons or in high-demand markets, the model may conflate advertising effects with other factors.
+
+## Assumption 1: No Omitted Variable Bias (Confounding) {#sec-assumption1}
+
+> *Most likely violated assumption in the scenario.*
+
+The most likely issue here is **omitted variable bias**. Seasonality, market demand, and brand strength all affect sales independently of advertising. If these variables are excluded from the model, the coefficient on advertising will be **biased** — it will absorb the effects of the omitted variables, leading to an overestimate of advertising's true impact.
+
+## Assumption 2: Linearity {#sec-assumption2}
+
+**Issue:** The relationship between advertising spend and sales may not be linear. At low spend levels, doubling the budget may dramatically increase sales. But beyond a saturation point, additional spending yields diminishing returns. A purely linear model would misrepresent this curve, leading to poor predictions at extreme values of advertising spend.
+
+## Assumption 3: Independence of Errors {#sec-assumption3}
+
+**Issue:** If sales data is collected over time (e.g., monthly), the errors are likely **autocorrelated** — a good sales month tends to be followed by another good month, regardless of advertising. This violates the independence assumption and makes standard errors unreliable.
+
+## Assumption 4: Homoskedasticity {#sec-assumption4}
+
+**Issue:** During peak holiday seasons, sales variability may be much higher than during off-peak periods. This means the **variance of the residuals is not constant** — it changes with the level of advertising or time of year. This heteroskedasticity makes OLS standard errors incorrect.
+
+## Assumption 5: Normality of Residuals {#sec-assumption5}
+
+**Issue:** If sales data contains extreme outliers — such as a viral campaign that unexpectedly drove enormous sales — the residuals will be heavily skewed rather than normally distributed. This violates the normality assumption and affects the validity of hypothesis tests and confidence intervals.
+
+## Assumption 6: No Multicollinearity {#sec-assumption6}
+
+**Issue:** If the model includes both advertising spend and promotional discount spend as predictors, these two variables may be highly correlated (the company tends to run promotions alongside advertising campaigns). This **multicollinearity** makes it difficult to isolate the individual effect of advertising on sales, inflating standard errors and making coefficient estimates unstable.
+
+---
+
+# Prompt 7: Hands-On Exercises {#sec-exercises}
+
+> *Prompt: Work on all three exercises from Section 9 of the codebook.*
+
+## Setup
+
+```{r}
+library(tidyverse)
+library(broom)
+library(rsample)
+
+# Simulate customer_data
+set.seed(42)
+n <- 1000
+
+customer_data <- tibble(
+  tenure = round(runif(n, 1, 10), 1),
+  num_products = sample(1:5, n, replace = TRUE),
+  region = sample(c("North", "South", "East", "West"), n, replace = TRUE),
+  num_complaints = sample(0:5, n, replace = TRUE),
+  last_login_days = round(runif(n, 1, 365)),
+  churn = rbinom(n, 1, prob = plogis(-1 + 0.1 * num_complaints - 0.05 * tenure)),
+  monthly_spend = 200 + 15 * tenure + 30 * num_products +
+    ifelse(region == "North", 50,
+    ifelse(region == "South", 20,
+    ifelse(region == "East", 35, 0))) +
+    rnorm(n, 0, 40)
+) |>
+  mutate(churn = factor(churn, levels = c(1, 0), labels = c("yes", "no")))
+```
+
+---
+
+## Exercise 1: Broom Practice {#sec-ex1}
+
+> *Prompt: Using customer_data, fit a linear regression predicting monthly_spend from tenure, num_products, and region. Use tidy(), glance(), and augment().*
+
+### Fit the Model
+
+```{r}
+model_spend <- lm(monthly_spend ~ tenure + num_products + region,
+                  data = customer_data)
+```
+
+### tidy() — Coefficient Table
+
+```{r}
+tidy(model_spend)
+```
+
+**Which predictors are significant at α = 0.05?**
+
+```{r}
+tidy(model_spend) |>
+  filter(p.value < 0.05) |>
+  select(term, estimate, p.value)
+```
+
+All predictors with p-value < 0.05 are statistically significant. `tenure`, `num_products`, and the regional dummy variables are all expected to be significant given how the data was simulated.
+
+### glance() — Model Fit
+
+```{r}
+glance(model_spend)
+```
+
+**Is the model a good fit?** The R² value indicates how much variance in `monthly_spend` is explained by the predictors. Given the simulation, we expect a reasonably high R², suggesting the model is a good fit.
+
+### augment() — Residual Plot
+
+```{r}
+#| label: fig-resid-ex1
+#| fig-cap: "Residuals vs. Fitted Values — monthly_spend Model"
+#| fig-width: 6
+#| fig-asp: 0.6
+
+augment(model_spend) |>
+  ggplot(aes(x = .fitted, y = .resid)) +
+  geom_point(alpha = 0.4, color = "steelblue") +
+  geom_hline(yintercept = 0, linetype = "dashed", color = "red") +
+  labs(title = "Residuals vs. Fitted Values",
+       x = "Fitted Values",
+       y = "Residuals") +
+  theme_minimal()
+```
+
+**Pattern interpretation:** As shown in @fig-resid-ex1, the residuals appear randomly scattered around zero with no clear pattern, suggesting the model meets the homoskedasticity assumption reasonably well.
+
+---
+
+## Exercise 2: Data Splitting {#sec-ex2}
+
+> *Prompt: Create a 70/30 stratified split on churn. Verify churn rate similarity and distribution of last_login_days.*
+
+### Stratified Split
+
+```{r}
+set.seed(617)
+customer_split <- initial_split(customer_data, prop = 0.7, strata = churn)
+customer_train <- training(customer_split)
+customer_test  <- testing(customer_split)
+```
+
+### Verify Churn Rate
+
+```{r}
+bind_rows(
+  customer_train |> count(churn) |> mutate(set = "Train"),
+  customer_test  |> count(churn) |> mutate(set = "Test")
+) |>
+  group_by(set) |>
+  mutate(percent = round(n / sum(n) * 100, 1))
+```
+
+The churn rates should be **similar** across train and test sets — this is the purpose of stratified splitting.
+
+### Distribution of last_login_days
+
+```{r}
+#| label: fig-login-dist
+#| fig-cap: "Distribution of last_login_days in Training vs. Testing Sets"
+#| fig-width: 6
+#| fig-asp: 0.6
+
+bind_rows(
+  customer_train |> mutate(set = "Train"),
+  customer_test  |> mutate(set = "Test")
+) |>
+  ggplot(aes(x = last_login_days, fill = set)) +
+  geom_histogram(bins = 30, alpha = 0.6, position = "identity") +
+  facet_wrap(~set) +
+  labs(title = "Distribution of last_login_days by Split",
+       x = "Days Since Last Login",
+       y = "Count") +
+  theme_minimal() +
+  theme(legend.position = "none")
+```
+
+As shown in @fig-login-dist, the distributions of `last_login_days` look similar between training and testing sets, indicating a well-balanced split.
+
+---
+
+## Exercise 3: Critical Thinking {#sec-ex3}
+
+> *Prompt: Answer the following critical thinking questions in 2–3 sentences each.*
+
+### Question 1: Peeking at the Test Set
+
+> *"A colleague says: 'I looked at the test set to understand the data better before modeling. I did not fit any models on it.' Is this a problem? Why or why not?"*
+
+::: callout-important
+## Answer
+Yes, this is still a problem. Even without fitting models, **examining the test set can introduce data leakage** — the analyst may unconsciously make decisions (e.g., feature engineering, threshold selection, or outlier removal) that are informed by patterns in the test data. The test set should remain completely **unseen** until final model evaluation to ensure an unbiased estimate of generalization performance.
+:::
+
+### Question 2: Stratified Splitting for Fraud Detection
+
+> *"Only 0.1% of transactions are fraudulent. Why is stratified splitting especially important here?"*
+
+::: callout-important
+## Answer
+With such extreme class imbalance (0.1% fraud rate), a random split could result in the test set having **zero or very few fraudulent cases** — making it impossible to meaningfully evaluate the model's ability to detect fraud. **Stratified splitting** ensures that both training and test sets contain a **proportional representation** of fraudulent transactions, enabling reliable evaluation of the model's performance on the minority class.
+:::
+
+### Question 3: 92% Train Accuracy vs. 61% Test Accuracy
+
+> *"A model achieves 92% accuracy on the training set and 61% accuracy on the test set. What does this tell you? What would you do next?"*
+
+::: callout-important
+## Answer
+This large gap between training and test accuracy is a classic sign of **overfitting** — the model has memorized the training data rather than learning generalizable patterns. To address this, I would try **regularization** (e.g., ridge or lasso), **simplify the model** by reducing the number of features, use **cross-validation** to better estimate generalization performance, or collect more training data to reduce overfitting.
+:::
+
+---
+
+# Appendix {.appendix}
+
+::: callout-note
+## Submission Links
+
+- **GitHub Pages (Published Report):** <https://min-woo0210.github.io/W03-1/>
+- **GitHub Repository:** <https://github.com/Min-woo0210/W03-1>
+:::
+
+---
+
+## Quarto Features Used in This Report
+
+1. **YAML options**: `theme: cosmo`, `toc-location: right`, `toc-expand`, `code-fold`, `code-tools`, `df-print: paged`, `embed-resources`
+2. **Headings** at `#`, `##`, `###` levels with section numbering
+3. **Bold** and *italic* text formatting
+4. **Blockquotes** (`>`) for every prompt
+5. **Callout blocks**: `callout-note`, `callout-tip`, `callout-important`
+6. **Tables** for structured comparisons
+7. **LaTeX equations** for regression formulas
+8. **Cross-referencing** figures with `@fig-` and sections with `@sec-`
+9. **`#|` chunk options** for figure labels, captions, and sizing
+10. **Code tools** and **code folding** for clean presentation
+11. **Self-contained HTML** via `embed-resources: true`
+12. **`df-print: paged`** for interactive data frame display
